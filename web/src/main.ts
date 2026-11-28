@@ -280,10 +280,12 @@ async function homeView() {
 
 const KIND: Record<string, string> = { side: 'SIDE MISSION', world: 'WORLD EVENT', mystery: 'TOP SECRET', gm: 'MISSION' };
 
-// Timed missions first (least time left at the top), then untimed oldest to newest,
+// Not-yet-done missions above ones you've already claimed. Within each group:
+// timed first (least time left at the top), then untimed oldest to newest,
 // so the most recent untimed mission sits at the bottom.
 function sortOpen(list: any[]) {
   return [...list].sort((a, b) => {
+    if (!a.my_status !== !b.my_status) return a.my_status ? 1 : -1;
     if (a.expires_at && b.expires_at) return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
     if (a.expires_at) return -1;
     if (b.expires_at) return 1;
