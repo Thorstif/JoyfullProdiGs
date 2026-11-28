@@ -256,7 +256,7 @@ async function loadMe() {
 
 async function homeView() {
   const missions = await api<any[]>('/missions');
-  const open = missions.filter((m) => m.open && !m.my_status);
+  const open = sortOpen(missions.filter((m) => m.open && !m.my_status));
   const v = shell('#/');
   const pushOff = pushSupported && Notification.permission !== 'granted';
   v.innerHTML = `
@@ -279,6 +279,19 @@ async function homeView() {
 }
 
 const KIND: Record<string, string> = { side: 'SIDE MISSION', world: 'WORLD EVENT', mystery: 'TOP SECRET', gm: 'MISSION' };
+
+// Not-yet-done missions above ones you've already claimed. Within each group:
+// timed first (least time left at the top), then untimed oldest to newest,
+// so the most recent untimed mission sits at the bottom.
+function sortOpen(list: any[]) {
+  return [...list].sort((a, b) => {
+    if (!a.my_status !== !b.my_status) return a.my_status ? 1 : -1;
+    if (a.expires_at && b.expires_at) return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
+    if (a.expires_at) return -1;
+    if (b.expires_at) return 1;
+    return a.id - b.id;
+  });
+}
 
 function missionCard(m: any) {
   const status = m.my_status
@@ -322,7 +335,7 @@ function bindClaims(root: HTMLElement) {
 async function missionsView() {
   const missions = await api<any[]>('/missions');
   const v = shell('#/missions');
-  const open = missions.filter((m) => m.open);
+  const open = sortOpen(missions.filter((m) => m.open));
   const past = missions.filter((m) => !m.open);
   v.innerHTML = `
     <h2>Active</h2>
